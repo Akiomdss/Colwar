@@ -1,6 +1,6 @@
-import time, sys
+import os, time
 
-SECRET = "AKIOMODS-SECRET-CAMBIAME-2026"
+SECRET = os.environ.get("AKIO_SECRET") or "akio-fijo-2026-cambiar"
 D = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 def b36(n):
@@ -17,12 +17,10 @@ def H(s):
         x = (x * 33 + c) % 2147483647
     return x
 
-def sign(e, h):
-    a = f"{SECRET}:{e}:{h}"
-    b = f"{h}:{e}:{SECRET}#2"
-    return (b36(H(a)).rjust(6, "0") + b36(H(b)).rjust(6, "0"))[:8]
+def key(epoch):
+    h = H(f"{SECRET}:{epoch}")
+    return f"AKIO-{b36(h % (36**4)).zfill(4)}-{b36(H(str(h) + SECRET))[:6]}"
 
-dias = int(sys.argv[1]) if len(sys.argv) > 1 else 7
-hw = sys.argv[2] if len(sys.argv) > 2 else "ANY"
-e = b36(int(time.time()) + dias * 86400)
-print(f"AKIO-{e}-{hw}-{sign(e, hw)}")
+actual = int(time.time()) // 1800
+with open("key.txt", "w") as f:
+    f.write(key(actual) + "\n" + key(actual - 1) + "\n")
